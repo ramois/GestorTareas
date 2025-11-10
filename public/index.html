@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Task Manager MVP</title>
+    <style>
+      :root{
+        --bg1: #f6f9ff;
+        --accent: #6c5ce7;
+        --accent-2: #00b894;
+        --card: #ffffff;
+        --muted: #6b7280;
+      }
+      *{box-sizing:border-box}
+      html,body{height:100%}
+      body { font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial; padding: 24px; background: linear-gradient(180deg, #eef2ff 0%, #f6fffa 100%); color:#0f172a }
+      h1{margin:0 0 12px 0; color:var(--accent); letter-spacing:0.2px}
+      form{display:flex;gap:8px;align-items:center;margin-bottom:16px}
+      form input, form button{padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef;background:var(--card)}
+      form input{min-width:140px}
+      form button{background:linear-gradient(90deg,var(--accent),#4b2bd6);color:white;border:0;cursor:pointer;box-shadow:0 6px 18px rgba(76,29,149,0.12);transition:transform .12s ease}
+      form button:hover{transform:translateY(-2px)}
+
+      #board{display:flex;gap:12px;align-items:flex-start}
+      .col{flex:1;min-height:320px;padding:12px;border-radius:12px;background:linear-gradient(180deg, rgba(255,255,255,0.8), rgba(255,255,255,0.6));box-shadow:0 6px 18px rgba(15,23,42,0.06);transition:box-shadow .15s ease, transform .15s ease}
+      .col h3{margin-top:0;color:var(--accent)}
+      .col.drag-over{box-shadow:0 12px 26px rgba(15,23,42,0.12);transform:translateY(-4px);border:1px dashed rgba(76,29,149,0.12)}
+
+      .task{background:var(--card);padding:12px;margin:10px 0;border-radius:10px;box-shadow:0 6px 18px rgba(2,6,23,0.04);transition:transform .14s ease, box-shadow .14s ease, opacity .25s;cursor:grab}
+      .task:active{cursor:grabbing}
+      .task:hover{transform:translateY(-6px);box-shadow:0 18px 36px rgba(15,23,42,0.08)}
+      .task strong{display:block;margin-bottom:6px}
+      .task p{margin:0 0 8px 0;color:var(--muted)}
+      .task .meta{font-size:0.85em;color:#9aa4b2;margin-bottom:8px}
+      .task button{background:transparent;border:0;color:var(--accent);cursor:pointer;padding:6px 8px;border-radius:6px}
+      .task button:hover{background:rgba(108,92,231,0.06)}
+
+      .fade-in{animation:fadeIn .28s ease forwards}
+      @keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+
+      @media(max-width:900px){#board{flex-direction:column} .col{width:100%}}
+    </style>
+  </head>
+  <body>
+    <h1>Gestor de tareas - DevPro Bolivia</h1>
+
+    <form id="createForm">
+      <input id="title" placeholder="Título" required />
+      <input id="description" placeholder="Descripción" />
+      <label for="dueDate">Fecha y hora:</label>
+      <input id="dueDate" type="datetime-local" />
+      <button type="submit">Crear</button>
+    </form>
+
+    <div id="board" style="margin-top:16px">
+      <div class="col" id="pending"><h3>Pendiente</h3></div>
+      <div class="col" id="in-progress"><h3>En progreso</h3></div>
+      <div class="col" id="completed"><h3>Completada</h3></div>
+    </div>
+
+    <script>
+      const api = '/api';
+
+      async function fetchTasks() {
+        const res = await fetch(api + '/tasks');
+        return res.json();
+      }
+
+      function render(tasks) {
+        ['pending','in-progress','completed'].forEach(s => {
+          const col = document.getElementById(s);
+          col.querySelectorAll('.task').forEach(n=>n.remove());
+        });
+        tasks.forEach(t => {
+          const el = document.createElement('div');
+          el.className = 'task';
+          // habilitar arrastrar
+          el.draggable = true;
+          el.dataset.id = t.id;
+          el.addEventListener('dragstart', (ev) => {
+            try { ev.dataTransfer.setData('text/plain', t.id); } catch (e) {}
+          });
+
+          const due = t.dueDate ? ('<div style="font-size:0.9em;color:#555">⏰ ' + new Date(t.dueDate).toLocaleString() + '</div>') : '';
+          el.innerHTML = `<strong>${t.title}</strong><div class="meta">${due}</div><p>${t.description||''}</p>`;
+          const btn1 = document.createElement('button');
+          btn1.textContent = '→ Progreso';
+          btn1.onclick = () => updateStatus(t.id, 'in-progress');
+          const btn2 = document.createElement('button');
+          btn2.textContent = '✓ Completar';
+          btn2.onclick = () => updateStatus(t.id, 'completed');
+          el.appendChild(btn1);
+          el.appendChild(btn2);
+          // animación de entrada
+          el.classList.add('fade-in');
+          document.getElementById(t.status).appendChild(el);
+        });
+      }
+
+      async function load() { render(await fetchTasks()); }
+
+      async function updateStatus(id, status) {
+        await fetch(api + '/tasks/' + id + '/status', { method: 'PATCH', headers: {'Content-Type':'application/json'}, body: JSON.stringify({ status }) });
+        load();
+      }
+
+      document.getElementById('createForm').addEventListener('submit', async (e)=>{
+        e.preventDefault();
+        const title = document.getElementById('title').value;
+        const description = document.getElementById('description').value;
+        const dueDate = document.getElementById('dueDate').value || undefined;
+        await fetch(api + '/tasks', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ title, description, dueDate }) });
+        document.getElementById('title').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('dueDate').value = '';
+        load();
+      });
+
+      // preparar columnas para drop
+      ['pending','in-progress','completed'].forEach(status => {
+        const col = document.getElementById(status);
+        col.addEventListener('dragover', (e) => { e.preventDefault(); });
+        col.addEventListener('drop', async (e) => {
+          e.preventDefault();
+          const id = e.dataTransfer.getData('text/plain');
+          if (id) {
+            await updateStatus(id, status);
+            load();
+          }
+        });
+      });
+
+      load();
+    </script>
+  </body>
+</html>
