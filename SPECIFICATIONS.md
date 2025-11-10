@@ -33,6 +33,7 @@ Documento fuente de verdad (single source of truth) para que un agente de IA y d
 - status: 'pending' | 'in-progress' | 'completed'
 - createdAt: ISO timestamp
 - updatedAt?: ISO timestamp
+- dueDate?: ISO timestamp (fecha y hora asignada a la tarea)
 
 ## Contratos API
 
@@ -41,6 +42,8 @@ Documento fuente de verdad (single source of truth) para que un agente de IA y d
 - Body JSON: { "title": string, "description"?: string }
 - Response 201: { "id": string, "title":..., "status":"pending", ... }
 - Errors: 400 para validación.
+
+Nota: POST /tasks puede aceptar un campo opcional `dueDate` con formato ISO o una cadena compatible con `new Date()` (el backend convertirá a ISO). Ejemplo: { "title":"T1", "dueDate":"2025-11-09T15:30" }
 
 2) Listar tareas
 - GET /tasks

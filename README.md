@@ -1,6 +1,7 @@
-# Task Manager MVP (DevPro Bolivia)
 
-Proyecto para la práctica final: Desarrollo Dirigido por Especificaciones con IA.
+# Gestor de tareas (DevPro Bolivia)
+
+Proyecto para la práctica final: Desarrollo Dirigido por Especificaciones con IA. Este proyecto (Gestor de tareas) es un MVP que permite crear tareas con título, descripción y fecha/hora, listarlas y actualizar su estado.
 
 ## Contenido creado inicialmente
 - `SPECIFICATIONS.md` — documento fuente de verdad con requisitos y contratos API.
